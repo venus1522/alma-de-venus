@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alma de Venus - Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { max-width: 1200px; margin: 0 auto; padding: 20px; background-color: #f9f7f5; }
+        h1 { font-size: 1.8rem; font-weight: 300; text-align: center; margin: 30px 0; padding-bottom: 15px; border-bottom: 1px solid #e8e4e1; }
+        
+        .contenedor-admin { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 50px; }
+        .seccion { background-color: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.05); }
+        .seccion h2 { font-size: 1.3rem; font-weight: 500; margin-bottom: 25px; padding-bottom: 10px; border-bottom: 1px solid #e8e4e1; }
+        
+        label { display: block; margin: 15px 0 5px; font-size: 0.95rem; color: #555; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #e8e4e1; border-radius: 6px; font-size: 1rem; }
+        textarea { resize: vertical; min-height: 80px; }
+        
+        .btn { background-color: #2c2c2c; color: #fff; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; font-size: 1rem; margin-top: 20px; }
+        .btn:hover { background-color: #444; }
+        .btn-eliminar { background-color: #d97706; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+        .btn-eliminar:hover { background-color: #b45309; }
+        
+        .producto-admin-item { padding: 15px 0; border-bottom: 1px solid #e8e4e1; }
+        .producto-admin-item img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; margin-bottom: 10px; }
+        
+        .preview-img { width: 100px; height: 100px; object-fit: cover; border-radius: 6px; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+    <h1>Panel de Administración - Alma de Venus</h1>
+
+    <div class="contenedor-admin">
+        <!-- SECCIÓN CONFIGURACIÓN GENERAL -->
+        <div class="seccion">
+            <h2>Configuración General</h2>
+            <label>Logo de la Tienda:</label>
+            <input type="file" id="admin-logo-file" accept="image/*">
+            <img id="preview-logo" class="preview-img" alt="Vista previa logo">
+
+            <label>Texto Promocional:</label>
+            <input type="text" id="admin-texto" placeholder="Ej: 20% OFF EN TODOS LOS PRODUCTOS">
+
+            <label>Número WhatsApp (con código país):</label>
+            <input type="text" id="admin-whatsapp" placeholder="+5491123456789">
+
+            <button class="btn" onclick="guardarConfiguracion()">Guardar Configuración</button>
+        </div>
+
+        <!-- SECCIÓN AGREGAR PRODUCTO -->
+        <div class="seccion">
+            <h2>Agregar Producto</h2>
+            <label>Nombre del Producto:</label>
+            <input type="text" id="admin-prod-nombre" placeholder="Ej: Oso de Velas">
+
+            <label>Tamaño:</label>
+            <input type="text" id="admin-prod-tamano" placeholder="Ej: 10CM X 5CM">
+
+            <label>Precio Unitario:</label>
+            <input type="number" id="admin-prod-precio" min="0" placeholder="0">
+
+            <label>Tipo de Oferta:</label>
+            <select id="admin-prod-oferta-tipo">
+                <option value="">Sin Oferta</option>
+                <option value="porcentaje">Descuento %</option>
+                <option value="2x1">2x1</option>
+                <option value="cantidadEspecial">Oferta por Cantidad (Ej: 2x6000)</option>
+            </select>
+
+            <label id="label-oferta-valor">Valor de la Oferta:</label>
+            <input type="text" id="admin-prod-oferta-valor" placeholder="Según tipo de oferta">
+
+            <label>Aromas (separados por coma):</label>
+            <input type="text" id="admin-prod-aromas" placeholder="Lavanda, Vainilla, Citrico">
+
+            <label>Colores (separados por coma):</label>
+            <input type="text" id="admin-prod-colores" placeholder="Celeste, Rosa, Blanco">
+
+            <!-- NUEVO CAMPO: DESCRIPCIÓN DEL PRODUCTO -->
+            <label>Descripción del Producto:</label>
+            <textarea id="admin-prod-descripcion" placeholder="Escribe aquí los detalles y características del producto..."></textarea>
+
+            <label>Imagen del Producto:</label>
+            <input type="file" id="admin-prod-imagen-file" accept="image/*">
+            <img id="preview-prod-img" class="preview-img" alt="Vista previa producto">
+
+            <button class="btn" onclick="agregarProducto()">Agregar Producto</button>
+        </div>
+
+        <!-- SECCIÓN LISTA DE PRODUCTOS -->
+        <div class="seccion" style="grid-column: 1/-1;">
+            <h2>Productos Guardados</h2>
+            <div id="lista-productos-admin"></div>
+        </div>
+    </div>
+
+    <script>
+        let productos = [];
+        let config = {};
+        let logoTemp = '';
+        let prodImgTemp = '';
+
+        // CARGAR DATOS AL INICIAR
+        window.onload = () => {
+            cargarDatos();
+            mostrarDatosAdmin();
+            mostrarFormularioOferta();
+        };
+
+        // MOSTRAR VISTA PREVIA DE IMÁGENES
+        document.getElementById('admin-logo-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    logoTemp = event.target.result;
+                    document.getElementById('preview-logo').src = logoTemp;
+                    document.getElementById('preview-logo').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('admin-prod-imagen-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    prodImgTemp = event.target.result;
+                    document.getElementById('preview-prod-img').src = prodImgTemp;
+                    document.getElementById('preview-prod-img').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // MOSTRAR CAMPO DE OFERTA CORRESPONDIENTE
+        function mostrarFormularioOferta() {
+            const tipo = document.getElementById('admin-prod-oferta-tipo').value;
+            const label = document.getElementById('label-oferta-valor');
+            
+            if(tipo === 'porcentaje') {
+                label.textContent = 'Valor del Descuento (%):';
+                document.getElementById('admin-prod-oferta-valor').placeholder = 'Ej: 20';
+            } else if(tipo === '2x1') {
+                label.textContent = 'Oferta 2x1 (no necesita valor):';
+                document.getElementById('admin-prod-oferta-valor').placeholder = 'No es necesario escribir nada';
+            } else if(tipo === 'cantidadEspecial') {
+                label.textContent = 'Valor de la Oferta (Ej: 2x6000):';
+                document.getElementById('admin-prod-oferta-valor').placeholder = 'Ej: 2x6000';
+            } else {
+                label.textContent = 'Valor de la Oferta:';
+                document.getElementById('admin-prod-oferta-valor').placeholder = '';
+            }
+        }
+
+        document.getElementById('admin-prod-oferta-tipo').addEventListener('change', mostrarFormularioOferta);
+
+        // CARGAR DATOS DESDE LOCALSTORAGE
+        function cargarDatos() {
+            productos = JSON.parse(localStorage.getItem('av-productos')) || [];
+            config = JSON.parse(localStorage.getItem('av-config')) || {};
+        }
+
+        // GUARDAR CONFIGURACIÓN GENERAL
+        function guardarConfiguracion() {
+            config.textoEspecial = document.getElementById('admin-texto').value;
+            config.whatsapp = document.getElementById('admin-whatsapp').value;
+            if(logoTemp) config.logo = logoTemp;
+
+            localStorage.setItem('av-config', JSON.stringify(config));
+            alert('Configuración guardada correctamente!');
+            limpiarCamposLogo();
+        }
+
+        // AGREGAR NUEVO PRODUCTO
+        function agregarProducto() {
+            const nuevoProducto = {
+                nombre: document.getElementById('admin-prod-nombre').value,
+                tamano: document.getElementById('admin-prod-tamano').value,
+                precio: parseInt(document.getElementById('admin-prod-precio').value) || 0,
+                ofertaTipo: document.getElementById('admin-prod-oferta-tipo').value,
+                ofertaValor: document.getElementById('admin-prod-oferta-valor').value,
+                olores: document.getElementById('admin-prod-aromas').value.split(',').map(a => a.trim()).filter(a => a),
+                colores: document.getElementById('admin-prod-colores').value.split(',').map(c => c.trim()).filter(c => c),
+                descripcion: document.getElementById('admin-prod-descripcion').value, // NUEVO CAMPO
+                imagen: prodImgTemp || 'img/producto-default.png'
+            };
+
+            productos.push(nuevoProducto);
+            localStorage.setItem('av-productos', JSON.stringify(productos));
+            alert('Producto agregado correctamente!');
+            limpiarCamposProducto();
+            mostrarDatosAdmin();
+        }
+
+        // MOSTRAR PRODUCTOS EN ADMIN
+        function mostrarDatosAdmin() {
+            const lista = document.getElementById('lista-productos-admin');
+            lista.innerHTML = '';
+
+            if(productos.length === 0) {
+                lista.innerHTML = '<p>No hay productos guardados</p>';
+                return;
+            }
+
+            productos.forEach((prod, idx) => {
+                let ofertaTexto = 'Sin Oferta';
+                if(prod.ofertaTipo === 'porcentaje') ofertaTexto = `${prod.ofertaValor}% OFF`;
+                if(prod.ofertaTipo === '2x1') ofertaTexto = '2x1';
+                if(prod.ofertaTipo === 'cantidadEspecial') ofertaTexto = prod.ofertaValor;
+
+                lista.innerHTML += `
+                    <div class="producto-admin-item">
+                        <img src="${prod.imagen}" alt="${prod.nombre}">
+                        <h4>${prod.nombre}</h4>
+                        <p>Tamaño: ${prod.tamano}</p>
+                        <p>Precio: $${prod.precio}</p>
+                        <p>Oferta: ${ofertaTexto}</p>
+                        <p>Aromas: ${prod.olores.join(', ')}</p>
+                        <p>Colores: ${prod.colores.join(', ')}</p>
+                        <p style="margin-top:10px; color:#444; line-height:1.5;">${prod.descripcion || 'Sin descripción'}</p>
+                        <button class="btn-eliminar" onclick="eliminarProducto(${idx})">Eliminar Producto</button>
+                    </div>
+                `;
+            });
+        }
+
+        // ELIMINAR PRODUCTO
+        function eliminarProducto(index) {
+            productos.splice(index, 1);
+            localStorage.setItem('av-productos', JSON.stringify(productos));
+            mostrarDatosAdmin();
+            alert('Producto eliminado correctamente!');
+        }
+
+        // LIMPIAR CAMPOS
+        function limpiarCamposLogo() {
+            document.getElementById('admin-logo-file').value = '';
+            document.getElementById('preview-logo').style.display = 'none';
+            logoTemp = '';
+        }
+
+        function limpiarCamposProducto() {
+            document.getElementById('admin-prod-nombre').value = '';
+            document.getElementById('admin-prod-tamano').value = '';
+            document.getElementById('admin-prod-precio').value = '';
+            document.getElementById('admin-prod-oferta-tipo').value = '';
+            document.getElementById('admin-prod-oferta-valor').value = '';
+            document.getElementById('admin-prod-aromas').value = '';
+            document.getElementById('admin-prod-colores').value = '';
+            document.getElementById('admin-prod-descripcion').value = ''; // LIMPIAR NUEVO CAMPO
+            document.getElementById('admin-prod-imagen-file').value = '';
+            document.getElementById('preview-prod-img').style.display = 'none';
+            prodImgTemp = '';
+        }
+    </script>
+</body>
+</html>

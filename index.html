@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alma de Venus - Tienda</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { max-width: 1400px; margin: auto; padding: 20px; background: #f9f7f5; }
+        
+        header { text-align: center; margin-bottom: 50px; padding: 30px 0; border-bottom: 1px solid #e8e4e1; }
+        .logo { width: 120px; margin-bottom: 20px; }
+        .texto-especial { background: #2c2c2c; color: #fff; padding: 12px 30px; border-radius: 30px; display: inline-block; margin-bottom: 15px; }
+        h1 { font-size: 2rem; font-weight: 300; letter-spacing: 2px; color: #444; text-transform: uppercase; }
+
+        .intro-tienda { text-align: center; max-width: 900px; margin: 0 auto 40px; font-size: 1.1rem; line-height: 1.7; color: #555; }
+        .etiqueta-material { background: #e8e4e1; padding: 6px 15px; border-radius: 20px; font-weight: 500; margin-top: 15px; display: inline-block; }
+
+        .contenedor-principal { display: flex; flex-wrap: wrap; gap: 40px; }
+        .productos-area { flex: 3; }
+        .productos-area h2 { font-size: 1.5rem; font-weight: 300; margin-bottom: 30px; padding-bottom: 10px; border-bottom: 1px solid #e8e4e1; }
+        .productos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px; }
+        .producto-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        .producto-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .producto-img { width: 100%; height: 220px; object-fit: cover; }
+        .producto-datos { padding: 20px; }
+        .oferta-badge { background: #d97706; color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; display: inline-block; margin-bottom: 10px; }
+        .producto-descripcion { font-style: italic; margin: 10px 0; padding: 10px; background: #f9f7f5; border-radius: 6px; font-size: 0.9rem; }
+        .producto-opciones label { display: block; margin: 15px 0 5px; font-size: 0.9rem; }
+        .producto-opciones select, .producto-opciones input { width: 100%; padding: 10px; border: 1px solid #e8e4e1; border-radius: 6px; }
+        .btn-agregar { background: #2c2c2c; color: #fff; border: none; padding: 12px; width: 100%; border-radius: 6px; cursor: pointer; margin-top: 20px; }
+        .btn-agregar:hover { background: #444; }
+
+        .carrito-area { flex: 1; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.05); position: sticky; top: 20px; }
+        .carrito-area h2 { font-size: 1.3rem; font-weight: 500; margin-bottom: 25px; padding-bottom: 10px; border-bottom: 1px solid #e8e4e1; }
+        .carrito-item { padding: 15px 0; border-bottom: 1px solid #f5f2f0; }
+        .btn-eliminar { background: #d97706; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+        .total-carrito { font-size: 1.2rem; font-weight: 600; margin: 20px 0; padding-top: 15px; border-top: 2px solid #f5f2f0; }
+        .btn-whatsapp { background: #2c2c2c; color: #fff; border: none; padding: 12px; width: 100%; border-radius: 6px; cursor: pointer; margin-top: 20px; }
+        .btn-whatsapp:disabled { background: #999; cursor: not-allowed; }
+
+        .contacto-area { text-align: center; margin: 60px 0 30px; padding: 30px; background: #fff; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.05); }
+        .contacto-area h2 { font-size: 1.5rem; font-weight: 300; margin-bottom: 20px; }
+
+        @media (max-width: 992px) {
+            .contenedor-principal { flex-direction: column; }
+            .carrito-area { position: static; margin-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img id="logo-tienda" class="logo" alt="Logo Alma de Venus">
+        <div id="texto-especial" class="texto-especial"></div>
+        <h1>Alma de Venus</h1>
+    </header>
+
+    <div class="intro-tienda">
+        <p>¡Bienvenidos a nuestra tienda de productos artesanales hechos con amor!</p>
+        <p>Especializados en artículos de calidad que cuidan el medio ambiente.</p>
+        <span class="etiqueta-material">PRODUCTOS DE CERA DE SOJA</span>
+    </div>
+
+    <div class="contenedor-principal">
+        <div class="productos-area">
+            <h2>Productos Artesanales</h2>
+            <div id="productos-grid" class="productos-grid"></div>
+        </div>
+
+        <div class="carrito-area">
+            <h2>Tu Pedido</h2>
+            <div id="carrito-lista"></div>
+            <div class="total-carrito">Total: $0</div>
+            <button id="btn-whatsapp" class="btn-whatsapp" disabled>Enviar por WhatsApp</button>
+        </div>
+    </div>
+
+   <div class="contacto-area">
+    <h2>Contáctanos</h2>
+    <p>📍 Merlo (CP 1722)</p>
+    <p id="numero-contacto">📞 +5491123456789</p>
+    <p>📱 Escribinos por WhatsApp</p>
+</div>
+
+    <script>
+        let productos = [], config = {}, carrito = [];
+
+        window.onload = () => {
+            cargarDatos();
+            mostrarConfiguracion();
+            mostrarProductos();
+            actualizarCarrito();
+            document.getElementById('btn-whatsapp').addEventListener('click', enviarPedidoWhatsApp);
+        };
+
+        function cargarDatos() {
+            productos = JSON.parse(localStorage.getItem('av-productos')) || [];
+            config = JSON.parse(localStorage.getItem('av-config')) || {};
+        }
+
+        function mostrarConfiguracion() {
+            document.getElementById('logo-tienda').src = config.logo || 'img/logo-default.png';
+            document.getElementById('texto-especial').textContent = config.textoEspecial || '';
+            document.getElementById('btn-whatsapp').dataset.numero = config.whatsapp || '+5491123456789';
+document.getElementById('numero-contacto').textContent = `📞 ${config.whatsapp || '+5491123456789'}`;
+        }
+
+        function calcularPrecio(prod, cant) {
+            let precio = prod.precio * cant;
+            switch(prod.ofertaTipo) {
+                case 'porcentaje': precio = (prod.precio - (prod.precio * prod.ofertaValor / 100)) * cant; break;
+                case '2x1': precio = prod.precio * (cant - Math.floor(cant / 2)); break;
+                case 'cantidadEspecial':
+                    const [cantOferta, precioOferta] = prod.ofertaValor.split('x').map(Number);
+                    if(cantOferta && precioOferta) precio = (Math.floor(cant / cantOferta) * precioOferta) + ((cant % cantOferta) * prod.precio);
+                    break;
+            }
+            return isNaN(precio) ? 0 : precio;
+        }
+
+        function mostrarProductos() {
+            const grid = document.getElementById('productos-grid');
+            if(productos.length === 0) {
+                grid.innerHTML = '<p style="grid-column:1/-1; text-align:center; padding:50px;">No hay productos disponibles</p>';
+                return;
+            }
+            grid.innerHTML = productos.map((prod, idx) => {
+                let oferta = prod.ofertaTipo ? `<div class="oferta-badge">${prod.ofertaTipo === 'porcentaje' ? prod.ofertaValor+'% OFF' : prod.ofertaTipo === '2x1' ? '2x1' : prod.ofertaValor}</div>` : '';
+                const aromas = prod.olores.map(a => `<option value="${a}">${a}</option>`).join('');
+                const colores = prod.colores.map(c => `<option value="${c}">${c}</option>`).join('');
+                return `
+                    <div class="producto-card">
+                        <img src="${prod.imagen}" alt="${prod.nombre}" class="producto-img">
+                        <div class="producto-datos">
+                            ${oferta}
+                            <h3>${prod.nombre}</h3>
+                            <p>Tamaño: ${prod.tamano}</p>
+                            <p>Precio: $${prod.precio}</p>
+                            ${prod.descripcion ? `<div class="producto-descripcion">${prod.descripcion}</div>` : ''}
+                            <div class="producto-opciones">
+                                <label>Aroma:</label>
+                                <select id="aroma-${idx}">${aromas}</select>
+                                <label>Color:</label>
+                                <select id="color-${idx}">${colores}</select>
+                                <label>Cantidad:</label>
+                                <input type="number" id="cant-${idx}" min="1" value="1">
+                                <button class="btn-agregar" onclick="agregarAlCarrito(${idx})">Agregar al Carrito</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function agregarAlCarrito(idxProd) {
+            const prod = productos[idxProd];
+            const aroma = document.getElementById(`aroma-${idxProd}`).value;
+            const color = document.getElementById(`color-${idxProd}`).value;
+            const cant = parseInt(document.getElementById(`cant-${idxProd}`).value);
+            const precio = calcularPrecio(prod, cant);
+            const itemExistente = carrito.find(item => item.nombre === prod.nombre && item.aroma === aroma && item.color === color);
+            
+            if(itemExistente) {
+                itemExistente.cantidad += cant;
+                itemExistente.precio = calcularPrecio(prod, itemExistente.cantidad);
+            } else {
+                carrito.push({ nombre: prod.nombre, aroma, color, cantidad: cant, precio, precioUnitario: prod.precio });
+            }
+            actualizarCarrito();
+        }
+
+        function actualizarCarrito() {
+            const lista = document.getElementById('carrito-lista');
+            let total = 0;
+            lista.innerHTML = carrito.map((item, idx) => {
+                total += item.precio;
+                return `
+                    <div class="carrito-item">
+                        <h4>${item.nombre}</h4>
+                        <p>Aroma: ${item.aroma} | Color: ${item.color}</p>
+                        <p>Cantidad: <input type="number" value="${item.cantidad}" min="1" onchange="actualizarCantidad(${idx}, this.value)"></p>
+                        <p>Subtotal: $${item.precio}</p>
+                        <button class="btn-eliminar" onclick="eliminarDelCarrito(${idx})">Eliminar</button>
+                    </div>
+                `;
+            }).join('');
+            document.querySelector('.total-carrito').textContent = `Total: $${total}`;
+            document.getElementById('btn-whatsapp').disabled = carrito.length === 0;
+        }
+
+        function actualizarCantidad(idxItem, nuevaCant) {
+            nuevaCant = Math.max(1, parseInt(nuevaCant));
+            const item = carrito[idxItem];
+            const prodBase = productos.find(p => p.nombre === item.nombre);
+            item.cantidad = nuevaCant;
+            item.precio = calcularPrecio(prodBase, nuevaCant);
+            actualizarCarrito();
+        }
+
+        function eliminarDelCarrito(idx) {
+            carrito.splice(idx, 1);
+            actualizarCarrito();
+        }
+
+        function enviarPedidoWhatsApp() {
+            const numero = document.getElementById('btn-whatsapp').dataset.numero;
+            let mensaje = "¡Hola! Quiero realizar el siguiente pedido:\n\n";
+            mensaje += carrito.map((item, idx) => `${idx+1}. ${item.nombre} - Aroma: ${item.aroma} | Color: ${item.color} | Cantidad: ${item.cantidad} | Subtotal: $${item.precio}`).join('\n');
+            mensaje += `\n\nTotal a pagar: $${document.querySelector('.total-carrito').textContent.replace('Total: $', '')}`;
+            mensaje += "\n\nDesde Alma de Venus - Merlo (1722)";
+            window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
